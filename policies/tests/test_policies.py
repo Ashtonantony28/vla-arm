@@ -204,13 +204,10 @@ def test_device_options_and_cuda_checkpoint_loads_on_cpu(tiny_ds, tmp_path):
               device="auto", num_workers=2, amp=True)
     assert r["device"] == ("cuda" if torch.cuda.is_available() else "cpu") and r["num_workers"] == 2
     ckpt = tmp_path / "run" / "pretrained_model"
-    n_patched = 0
-    for f in ckpt.glob("*.json"):  # pretend this checkpoint came off a GPU
-        s = f.read_text()
-        if '"cpu"' in s:
-            f.write_text(s.replace('"cpu"', '"cuda"'))
-            n_patched += 1
-    assert n_patched >= 2  # config.json and the preprocessor's device step
+    for f in ckpt.glob("*.json"):  # pretend this checkpoint came off a GPU (no-op if it did)
+        f.write_text(f.read_text().replace('"cpu"', '"cuda"'))
+    # config.json and the preprocessor's device step both name the GPU now
+    assert sum('"cuda"' in f.read_text() for f in ckpt.glob("*.json")) >= 2
     assert json.loads((ckpt / "config.json").read_text())["device"] == "cuda"
     policy, *_ = load_policy(ckpt, "cpu")
     assert next(policy.parameters()).device.type == "cpu"

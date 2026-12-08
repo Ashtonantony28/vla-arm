@@ -49,7 +49,8 @@ pick_place_dr128_c2 2100 50 128
 pick_place_dr128_c3 2150 50 128
 pick_place_dr128_val 950000 10 128"
 record_all() {
-  echo "$DATASETS" | while read -r name seed0 n px; do
+  # no pipe into the loop: a piped `while` runs in a subshell, and `wait` below could not see its jobs
+  while read -r name seed0 n px; do
     [ -z "$name" ] && continue
     [ "$SMOKE" = 1 ] && { n=2; px=32; }
     [ -f "$D/vla_arm_sim_$name/meta/sim_record_summary.json" ] && continue
@@ -58,8 +59,14 @@ record_all() {
     OMP_NUM_THREADS=1 $P -m sim.record --task pick_place --episodes "$n" --seed0 "$seed0" --image-size "$px" \
         --randomize default --root "$D" --name-suffix "${name#pick_place}" --overwrite \
         > "$W/logs/record_$name.log" 2>&1 &
-  done
+  done <<< "$DATASETS"
   wait
+  missing=0
+  while read -r name _; do
+    [ -z "$name" ] && continue
+    [ -f "$D/vla_arm_sim_$name/meta/sim_record_summary.json" ] || { log "record $name FAILED:"; tail -5 "$W/logs/record_$name.log"; missing=1; }
+  done <<< "$DATASETS"
+  [ "$missing" = 0 ] || { log "dataset recording failed; stopping before any training"; exit 1; }
 }
 ds() { for n in "$@"; do printf '%s ' "$D/vla_arm_sim_pick_place_$n"; done; }
 DS96="$(ds dr_a dr_b)"; VAL96="$(ds dr_val)"
