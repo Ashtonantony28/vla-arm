@@ -27,7 +27,7 @@ from sim.metrics import fmt_rate, wilson_interval
 from sim.record import EVAL_SEED_BASE
 
 
-def load_policy(ckpt: str | Path):
+def load_policy(ckpt: str | Path, device: str = "cpu"):
     from lerobot.configs.policies import PreTrainedConfig
     from lerobot.policies.factory import make_pre_post_processors
 
@@ -46,10 +46,13 @@ def load_policy(ckpt: str | Path):
     # to be overwritten (architecture is identical: LeRobot's ResNet uses FrozenBatchNorm2d either way).
     if hasattr(cfg, "pretrained_backbone_weights"):
         cfg.pretrained_backbone_weights = None
+    cfg.device = device  # a GPU-trained checkpoint stores device=cuda; evaluate where asked
     policy = apply_backbone(P(cfg), meta.get("backbone"))
-    policy = P._load_as_safetensor(policy, str(ckpt / "model.safetensors"), "cpu", True)
-    policy.eval()
-    pre, post = make_pre_post_processors(policy.config, pretrained_path=ckpt)
+    policy = P._load_as_safetensor(policy, str(ckpt / "model.safetensors"), device, True)
+    policy.to(device).eval()
+    pre, post = make_pre_post_processors(policy.config, pretrained_path=ckpt,
+                                         preprocessor_overrides={"device_processor": {"device": device}},
+                                         postprocessor_overrides={"device_processor": {"device": "cpu"}})
     enc = get_text_encoder(meta["text_encoder"]) if meta.get("text_encoder") else None
     return policy, pre, post, enc, meta
 
@@ -121,11 +124,11 @@ class FailureTracker:
 @torch.no_grad()
 def evaluate(ckpt, task: str, episodes: int = 20, seed0: int = EVAL_SEED_BASE, instructions: str = "train",
              max_steps: int | None = None, video_dir: Path | None = None, verbose: bool = True,
-             randomize=None, act_exec_steps: int | None = None) -> dict:
+             randomize=None, act_exec_steps: int | None = None, device: str = "cpu") -> dict:
     """randomize: domain-randomisation preset for the eval env (None = nominal scene).
     act_exec_steps: ACT only -- disable temporal ensembling and execute this many actions of each
     predicted chunk open-loop (None keeps the checkpoint's setting, i.e. ensembling every step)."""
-    policy, pre, post, enc, meta = load_policy(ckpt)
+    policy, pre, post, enc, meta = load_policy(ckpt, device)
     if act_exec_steps:
         if policy.config.type != "act":
             raise ValueError("act_exec_steps only applies to ACT")
@@ -199,10 +202,12 @@ def main(argv=None):
     ap.add_argument("--act-exec-steps", type=int, default=None,
                     help="ACT: no temporal ensembling, execute N actions per chunk")
     ap.add_argument("--out", type=Path, default=None, help="write the JSON summary here")
+    ap.add_argument("--device", default="cpu", help="cpu | cuda (policy inference only; MuJoCo renders via MUJOCO_GL)")
     a = ap.parse_args(argv)
     torch.set_num_threads(a.threads)
     s = evaluate(a.checkpoint, a.task, a.episodes, a.seed0, a.instructions, a.max_steps, a.video_dir,
-                 randomize=None if a.randomize == "none" else a.randomize, act_exec_steps=a.act_exec_steps)
+                 randomize=None if a.randomize == "none" else a.randomize, act_exec_steps=a.act_exec_steps,
+                 device=a.device)
     if a.out:
         a.out.parent.mkdir(parents=True, exist_ok=True)
         a.out.write_text(json.dumps(s, indent=2))

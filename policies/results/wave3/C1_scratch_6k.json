@@ -1,0 +1,344 @@
+{
+  "checkpoint": "/home/user/vla-arm/outputs/wave3/runs/C1_scratch_6k/pretrained_model",
+  "task": "pick_place",
+  "instructions": "train",
+  "episodes": 40,
+  "randomize": "default",
+  "act_exec_steps": null,
+  "successes": 3,
+  "rate": 0.075,
+  "wilson95": [
+    0.025836025573262464,
+    0.19864233651643165
+  ],
+  "categories": {
+    "missed_grasp": 35,
+    "dropped": 2,
+    "success": 3
+  },
+  "median_first_grasp_offset_mm": 24.6,
+  "mean_steps_success": 168.66666666666666,
+  "seconds": 902.7312278747559,
+  "per_episode": [
+    {
+      "seed": 900000,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 10.6
+    },
+    {
+      "seed": 900001,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 10.5
+    },
+    {
+      "seed": 900002,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 24.8
+    },
+    {
+      "seed": 900003,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 125.3
+    },
+    {
+      "seed": 900004,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 33.1
+    },
+    {
+      "seed": 900005,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 16.1
+    },
+    {
+      "seed": 900006,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 24.4
+    },
+    {
+      "seed": 900007,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "dropped",
+      "first_grasp_offset_mm": 3.2
+    },
+    {
+      "seed": 900008,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 22.3
+    },
+    {
+      "seed": 900009,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 19.2
+    },
+    {
+      "seed": 900010,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 36.5
+    },
+    {
+      "seed": 900011,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 14.4
+    },
+    {
+      "seed": 900012,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 67.4
+    },
+    {
+      "seed": 900013,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 31.2
+    },
+    {
+      "seed": 900014,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 13.0
+    },
+    {
+      "seed": 900015,
+      "success": true,
+      "steps": 125,
+      "instruction": "place the red block inside the bowl",
+      "category": "success",
+      "first_grasp_offset_mm": 26.0
+    },
+    {
+      "seed": 900016,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 14.2
+    },
+    {
+      "seed": 900017,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 29.9
+    },
+    {
+      "seed": 900018,
+      "success": true,
+      "steps": 198,
+      "instruction": "put the red block in the bowl",
+      "category": "success",
+      "first_grasp_offset_mm": 0.1
+    },
+    {
+      "seed": 900019,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 39.9
+    },
+    {
+      "seed": 900020,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 37.6
+    },
+    {
+      "seed": 900021,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 107.0
+    },
+    {
+      "seed": 900022,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 32.7
+    },
+    {
+      "seed": 900023,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 56.0
+    },
+    {
+      "seed": 900024,
+      "success": true,
+      "steps": 183,
+      "instruction": "place the red block inside the bowl",
+      "category": "success",
+      "first_grasp_offset_mm": 8.5
+    },
+    {
+      "seed": 900025,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 13.9
+    },
+    {
+      "seed": 900026,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 58.3
+    },
+    {
+      "seed": 900027,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 18.7
+    },
+    {
+      "seed": 900028,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 25.6
+    },
+    {
+      "seed": 900029,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 75.9
+    },
+    {
+      "seed": 900030,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 246.7
+    },
+    {
+      "seed": 900031,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 21.3
+    },
+    {
+      "seed": 900032,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 13.3
+    },
+    {
+      "seed": 900033,
+      "success": false,
+      "steps": 330,
+      "instruction": "drop the red cube into the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 4.4
+    },
+    {
+      "seed": 900034,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 25.4
+    },
+    {
+      "seed": 900035,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "dropped",
+      "first_grasp_offset_mm": 28.5
+    },
+    {
+      "seed": 900036,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 10.8
+    },
+    {
+      "seed": 900037,
+      "success": false,
+      "steps": 330,
+      "instruction": "place the red block inside the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 14.9
+    },
+    {
+      "seed": 900038,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 13.0
+    },
+    {
+      "seed": 900039,
+      "success": false,
+      "steps": 330,
+      "instruction": "put the red block in the bowl",
+      "category": "missed_grasp",
+      "first_grasp_offset_mm": 24.9
+    }
+  ]
+}

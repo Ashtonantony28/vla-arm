@@ -156,3 +156,12 @@ Nominal-scene eval: E1 4/20, E5 5/20 (wave 1: 0/20).
   and few-thousand-step runs are for CPU only.
 * Not yet: SmolVLA fine-tuning (LeRobot 0.7 ships `smolvla`; needs the HF checkpoint + a GPU),
   ONNX/TensorRT export, DP and ACT-lang runs long enough to succeed (wave-2 CPU runs: 0/20 each).
+
+## GPU training (wave 4, Colab)
+
+`notebooks/wave4_colab_gpu.ipynb` runs `policies/scripts/wave4_gpu.sh` on a Colab GPU: datasets are
+recorded on the VM, G0/G1/G2 runs train with `--device cuda --num-workers 4`, each is evaluated on 200
+held-out DR layouts (first 40 = the wave-2/3 set), and `python -m policies.gpu_report` compares them
+with the committed CPU baselines in `policies/results/wave3/` (paired exact McNemar).
+`SMOKE=1 DEVICE=cpu NW=0 policies/scripts/wave4_gpu.sh` checks the whole pipeline on a CPU in ~5 min.
+Checkpoints saved on a GPU load on a CPU (`load_policy(ckpt, "cpu")` overrides the stored device).
