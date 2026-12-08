@@ -4,10 +4,6 @@ torch==2.15.0
 torchvision==0.29.2
 mujoco==4.0.0
 lerobot[dataset,diffusion]==0.7.0
-# Pinned because Colab preinstalls a transformers that breaks `import lerobot.processor`
-# (ModuleNotFoundError: AutoProcessor) once lerobot's huggingface_hub 1.x is installed.
-transformers==5.24.1
-huggingface_hub==1.33.0
 numpy==2.2.6
 PyYAML==6.0.3
 pytest==9.2.0
