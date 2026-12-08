@@ -60,6 +60,12 @@ record_all() {
         > "$W/logs/record_$name.log" 2>&1 &
   done
   wait
+  missing=0
+  while read -r name _; do
+    [ -z "$name" ] && continue
+    [ -f "$D/vla_arm_sim_$name/meta/sim_record_summary.json" ] || { log "record $name FAILED:"; tail -5 "$W/logs/record_$name.log"; missing=1; }
+  done <<< "$DATASETS"
+  [ "$missing" = 0 ] || { log "dataset recording failed; stopping before any training"; exit 1; }
 }
 ds() { for n in "$@"; do printf '%s ' "$D/vla_arm_sim_pick_place_$n"; done; }
 DS96="$(ds dr_a dr_b)"; VAL96="$(ds dr_val)"
