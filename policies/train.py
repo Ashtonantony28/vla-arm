@@ -29,7 +29,7 @@ from policies.text_encoder import get_text_encoder
 def build(kind: str, roots: list[Path], size: str = "small", episodes=None, augment_shift: int = 4,
           text_encoder: str = "auto", chunk_size: int = 50, backbone: dict | None = None,
           state_mode: str = "joints", color_jitter: float = 0.0, lr: float | None = None,
-          pretrained: bool = False, lr_backbone: float | None = None):
+          pretrained: bool = False, lr_backbone: float | None = None, device: str = "cpu"):
     from lerobot.datasets.lerobot_dataset import LeRobotDatasetMetadata
 
     meta = LeRobotDatasetMetadata(repo_id=f"local/{roots[0].name}", root=roots[0])
@@ -37,7 +37,7 @@ def build(kind: str, roots: list[Path], size: str = "small", episodes=None, augm
     enc = get_text_encoder(text_encoder) if kind == "act_lang" else None
     cfg = make_config(kind, meta.features, image_size, lang_dim=enc.dim if enc else None, size=size,
                       chunk_size=chunk_size, state_dim=state_dim(state_mode) if state_mode != "joints" else None,
-                      lr=lr, pretrained=pretrained, lr_backbone=lr_backbone)
+                      lr=lr, pretrained=pretrained, lr_backbone=lr_backbone, device=device)
     if pretrained and backbone is not None and backbone.get("name") not in RESNET18_VARIANTS:
         raise ValueError("pretrained weights exist only for LeRobot's ResNet-18 backbone and its variants")
     ds = ChunkDataset(roots, cfg.action_delta_indices, cfg.observation_delta_indices, episodes=episodes,
@@ -47,6 +47,18 @@ def build(kind: str, roots: list[Path], size: str = "small", episodes=None, augm
         stats = with_imagenet_image_stats(stats, ds.camera_keys)
     policy, pre, post = make_policy(cfg, stats, backbone=backbone)
     return cfg, ds, policy, pre, post, enc
+
+
+def resolve_device(device: str) -> str:
+    if device == "auto":
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    if device.startswith("cuda") and not torch.cuda.is_available():
+        raise RuntimeError("--device cuda requested but torch.cuda.is_available() is False")
+    return device
+
+
+def device_name(device: str) -> str:
+    return torch.cuda.get_device_name(device) if device.startswith("cuda") else "cpu"
 
 
 def backbone_spec(name: str, stride: int = 16, width: int = 32) -> dict | None:
@@ -98,9 +110,14 @@ def train(kind: str, roots: list[Path], out: Path, steps: int, batch_size: int =
           backbone: dict | None = None, state_mode: str = "joints", color_jitter: float = 0.0,
           lr: float | None = None, val_roots: list[Path] | None = None, val_every: int = 500,
           init_checkpoint: Path | None = None, pretrained: bool = False,
-          lr_backbone: float | None = None) -> dict:
+          lr_backbone: float | None = None, device: str = "cpu", num_workers: int = 0,
+          amp: bool = False) -> dict:
     """init_checkpoint: continue from these weights (strict load; the optimizer state is not saved,
-    so AdamW restarts). The architecture flags must match the checkpoint's."""
+    so AdamW restarts). The architecture flags must match the checkpoint's.
+    device: "cpu", "cuda" or "auto" (cuda when available). num_workers: DataLoader worker processes
+    (0 = load in the training process, as on CPU). amp: bfloat16 autocast for the forward pass
+    (CUDA only; the weights, optimizer and checkpoint stay float32)."""
+    device = resolve_device(device)
     torch.manual_seed(seed)
     np.random.seed(seed)
     if num_threads:
@@ -109,11 +126,11 @@ def train(kind: str, roots: list[Path], out: Path, steps: int, batch_size: int =
     t_load = time.time()
     cfg, ds, policy, pre, post, enc = build(kind, roots, size, episodes, augment_shift, text_encoder, chunk_size,
                                             backbone, state_mode, color_jitter, lr, pretrained,
-                                            lr_backbone)
+                                            lr_backbone, device)
     prior_steps = 0
     if init_checkpoint is not None:
         init_checkpoint = Path(init_checkpoint)
-        type(policy)._load_as_safetensor(policy, str(init_checkpoint / "model.safetensors"), "cpu", True)
+        type(policy)._load_as_safetensor(policy, str(init_checkpoint / "model.safetensors"), device, True)
         prior = json.loads((init_checkpoint / "vla_arm_meta.json").read_text())
         prior_steps = int(prior.get("total_steps", prior.get("steps", 0)))
     val_ds = (ChunkDataset(val_roots, cfg.action_delta_indices, cfg.observation_delta_indices,
@@ -128,14 +145,17 @@ def train(kind: str, roots: list[Path], out: Path, steps: int, batch_size: int =
     sched_cfg = cfg.get_scheduler_preset()
     sched = sched_cfg.build(optim, steps) if sched_cfg is not None else None
     loader = torch.utils.data.DataLoader(ds, batch_size=batch_size, shuffle=True, collate_fn=collate,
-                                         drop_last=True, num_workers=0)
+                                         drop_last=True, num_workers=num_workers,
+                                         pin_memory=device.startswith("cuda"),
+                                         persistent_workers=num_workers > 0)
     meta = {"policy": kind, "datasets": [str(r) for r in roots], "episodes": episodes, "size": size,
             "text_encoder": enc.name if enc else None, "text_encoder_is_stub": bool(enc and enc.is_stub),
             "image_size": ds.images[ds.camera_keys[0]].shape[-1], "camera_keys": ds.camera_keys,
             "n_params": n_params, "batch_size": batch_size, "seed": seed, "config": config_summary(cfg),
             "backbone": backbone, "pretrained_backbone": pretrained, "lr_backbone": lr_backbone, "state_mode": state_mode, "augment_shift": augment_shift,
             "color_jitter": color_jitter, "val_datasets": [str(r) for r in val_roots or []],
-            "init_checkpoint": str(init_checkpoint) if init_checkpoint else None, "prior_steps": prior_steps}
+            "init_checkpoint": str(init_checkpoint) if init_checkpoint else None, "prior_steps": prior_steps,
+            "device": device, "device_name": device_name(device), "amp": amp, "num_workers": num_workers}
     log_f = open(out / "train_log.csv", "w", newline="")
     log = csv.writer(log_f)
     log.writerow(["step", "loss", "l1_loss", "kld_loss", "lr", "elapsed_s", "val_loss", "val_l1"])
@@ -146,7 +166,8 @@ def train(kind: str, roots: list[Path], out: Path, steps: int, batch_size: int =
     while not stop:
         for batch in loader:
             batch = pre(add_language(batch, enc))
-            loss, info = policy.forward(batch)
+            with torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp and device.startswith("cuda")):
+                loss, info = policy.forward(batch)
             optim.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(policy.parameters(), 10.0)
@@ -225,13 +246,16 @@ def main(argv=None):
     ap.add_argument("--lr-backbone", type=float, default=None, help="ACT backbone lr (default: --lr)")
     ap.add_argument("--log-every", type=int, default=25)
     ap.add_argument("--save-every", type=int, default=1000)
+    ap.add_argument("--device", default="cpu", help="cpu | cuda | auto")
+    ap.add_argument("--num-workers", type=int, default=0, help="DataLoader worker processes")
+    ap.add_argument("--amp", action="store_true", help="bfloat16 autocast (CUDA only)")
     a = ap.parse_args(argv)
     r = train(a.policy, a.datasets, a.out, a.steps, a.batch_size, a.seed, a.size, a.episodes,
               a.time_limit_min, a.log_every, a.save_every, a.augment_shift, a.text_encoder, a.threads,
               a.chunk_size, backbone=backbone_spec(a.backbone, a.backbone_stride, a.backbone_width),
               state_mode=a.state_mode, color_jitter=a.color_jitter, lr=a.lr, val_roots=a.val_datasets,
               val_every=a.val_every, init_checkpoint=a.init_checkpoint, pretrained=a.pretrained_backbone,
-              lr_backbone=a.lr_backbone)
+              lr_backbone=a.lr_backbone, device=a.device, num_workers=a.num_workers, amp=a.amp)
     print(json.dumps({k: v for k, v in r.items() if k not in ("history", "config", "val_history")}, default=str))
 
 

@@ -191,3 +191,38 @@ def test_resnet18_layer3_keeps_imagenet_weights_and_reloads(tiny_ds, tmp_path):
     policy2, *_ = load_policy(r["checkpoint"])  # strict load re-applies the truncation
     x = torch.zeros(1, 3, 32, 32)
     assert policy2.model.backbone(x)["feature_map"].shape[1] == 256
+
+
+def test_device_options_and_cuda_checkpoint_loads_on_cpu(tiny_ds, tmp_path):
+    """GPU path (Colab notebook): --device/--num-workers train, and a checkpoint saved with
+    device=cuda (config + device processor) must still evaluate on a CPU-only machine."""
+    import json
+
+    from policies.eval_sim import evaluate, load_policy
+
+    r = train("act", [tiny_ds], tmp_path / "run", steps=2, chunk_size=10, verbose=False, save_every=10_000,
+              device="auto", num_workers=2, amp=True)
+    assert r["device"] == ("cuda" if torch.cuda.is_available() else "cpu") and r["num_workers"] == 2
+    ckpt = tmp_path / "run" / "pretrained_model"
+    n_patched = 0
+    for f in ckpt.glob("*.json"):  # pretend this checkpoint came off a GPU
+        s = f.read_text()
+        if '"cpu"' in s:
+            f.write_text(s.replace('"cpu"', '"cuda"'))
+            n_patched += 1
+    assert n_patched >= 2  # config.json and the preprocessor's device step
+    assert json.loads((ckpt / "config.json").read_text())["device"] == "cuda"
+    policy, *_ = load_policy(ckpt, "cpu")
+    assert next(policy.parameters()).device.type == "cpu"
+    s = evaluate(ckpt, "pick_place", episodes=1, max_steps=5, verbose=False, device="cpu")
+    assert s["episodes"] == 1
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA GPU")
+def test_cuda_train_and_eval(tiny_ds, tmp_path):
+    from policies.eval_sim import evaluate
+
+    r = train("act", [tiny_ds], tmp_path / "run", steps=3, chunk_size=10, verbose=False, device="cuda", amp=True)
+    assert r["device"] == "cuda"
+    s = evaluate(r["checkpoint"], "pick_place", episodes=1, max_steps=5, verbose=False, device="cuda")
+    assert s["episodes"] == 1
